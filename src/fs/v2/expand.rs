@@ -30,7 +30,12 @@ mod tests {
 
     #[test]
     fn expand_absolute_unchanged() {
-        let p = Path::new("/tmp/x");
-        assert_eq!(expand(p), PathBuf::from("/tmp/x"));
+        // Without a drive letter "/tmp/x" is relative on Windows
+        let abs = if cfg!(windows) {
+            "C:\\tmp\\x"
+        } else {
+            "/tmp/x"
+        };
+        assert_eq!(expand(Path::new(abs)), PathBuf::from(abs));
     }
 }

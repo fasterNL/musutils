@@ -2,13 +2,14 @@
 
 mod common;
 
+#[cfg(unix)]
 use std::ffi::OsString;
 use std::path::Path;
 
 use common::TempDir;
-use musutils::fs::config::{
-    Config, ConfigError, config_dir, config_path, get, get_value, parse_value_as, rewrite,
-};
+use musutils::fs::config::{Config, ConfigError, get_value, parse_value_as};
+#[cfg(unix)]
+use musutils::fs::config::{config_dir, config_path, get, rewrite};
 use serde_json::json;
 
 #[cfg(unix)]
