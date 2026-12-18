@@ -201,8 +201,14 @@ fn tilda_desir_relative_joins_cwd() {
 
 #[test]
 fn tilda_desir_absolute_unchanged() {
-    let expanded = tilda_desir("/tmp/abs");
-    assert_eq!(expanded, PathBuf::from("/tmp/abs"));
+    // Without a drive letter "/tmp/abs" is relative on Windows
+    let abs = if cfg!(windows) {
+        "C:\\tmp\\abs"
+    } else {
+        "/tmp/abs"
+    };
+    let expanded = tilda_desir(abs);
+    assert_eq!(expanded, PathBuf::from(abs));
 }
 
 #[test]
