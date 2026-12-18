@@ -129,6 +129,15 @@ impl AsyncDownloader {
     }
 
     pub async fn join(&mut self) -> Result<(), Vec<HttpError>> {
+        self.join_with_progress(|_, _, _| {}).await
+    }
+
+    /// Same as [`join`](Self::join), and also calls `on_progress(done, total, errors)`
+    /// each time a download finishes, successfully or not.
+    pub async fn join_with_progress<F>(&mut self, mut on_progress: F) -> Result<(), Vec<HttpError>>
+    where
+        F: FnMut(usize, usize, usize),
+    {
         let mut errors = Vec::new();
         let started = Instant::now();
         let total = self.total.load(Ordering::Relaxed);
@@ -141,11 +150,20 @@ impl AsyncDownloader {
                 tokio::time::timeout(Duration::from_millis(500), self.join_set.join_next()).await;
 
             match timed {
-                Ok(Some(result)) => match result {
-                    Err(join_err) => errors.push(HttpError::Io(std::io::Error::other(join_err))),
-                    Ok(Err(e)) => errors.push(e),
-                    Ok(Ok(())) => {}
-                },
+                Ok(Some(result)) => {
+                    match result {
+                        Err(join_err) => {
+                            errors.push(HttpError::Io(std::io::Error::other(join_err)))
+                        }
+                        Ok(Err(e)) => errors.push(e),
+                        Ok(Ok(())) => {}
+                    }
+                    on_progress(
+                        self.done.load(Ordering::Relaxed),
+                        total,
+                        self.errors.load(Ordering::Relaxed),
+                    );
+                }
                 Ok(None) => break,
                 Err(_) => {}
             }

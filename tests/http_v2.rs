@@ -317,3 +317,54 @@ async fn async_downloader_concurrency_limit_zero_becomes_one() {
     dl.join().await.unwrap();
     assert_eq!(fs::read(&path).unwrap(), b"z");
 }
+
+#[tokio::test]
+async fn async_downloader_join_with_progress_reports_each_task() {
+    let dir = TempDir::new("httpv2_ad_progress");
+    let srv = spawn_http_server(HttpConfig::ok_bytes(b"x".to_vec(), 2));
+
+    let mut dl = AsyncDownloader::new(2, HashAlgo::None).with_retries(0);
+    dl.push(srv.url.clone(), dir.join("a.bin"), None, None, None);
+    dl.push(srv.url, dir.join("b.bin"), None, None, None);
+
+    let mut calls = Vec::new();
+    dl.join_with_progress(|done, total, errors| calls.push((done, total, errors)))
+        .await
+        .unwrap();
+
+    assert_eq!(calls.len(), 2);
+    assert!(
+        calls
+            .iter()
+            .all(|&(_, total, errors)| total == 2 && errors == 0)
+    );
+    assert_eq!(calls.last(), Some(&(2, 2, 0)));
+}
+
+#[tokio::test]
+async fn async_downloader_join_with_progress_counts_errors() {
+    let dir = TempDir::new("httpv2_ad_progress_err");
+    let srv = spawn_http_server(HttpConfig::with_status(404, 1));
+
+    let mut dl = AsyncDownloader::new(1, HashAlgo::None).with_retries(0);
+    dl.push(srv.url, dir.join("missing.bin"), None, None, None);
+
+    let mut calls = Vec::new();
+    let errs = dl
+        .join_with_progress(|done, total, errors| calls.push((done, total, errors)))
+        .await
+        .unwrap_err();
+
+    assert_eq!(errs.len(), 1);
+    assert_eq!(calls, vec![(1, 1, 1)]);
+}
+
+#[tokio::test]
+async fn async_downloader_join_with_progress_empty_never_called() {
+    let mut dl = AsyncDownloader::new(2, HashAlgo::None).with_retries(0);
+    let mut called = false;
+    dl.join_with_progress(|_, _, _| called = true)
+        .await
+        .unwrap();
+    assert!(!called);
+}
