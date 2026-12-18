@@ -2,11 +2,14 @@
 
 mod common;
 
+#[cfg(unix)]
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use common::{TempDir, env_lock};
+use common::TempDir;
+#[cfg(unix)]
+use common::env_lock;
 use musutils::fs::{
     copy, copy_dir_all, create_dir_all, current_dir, exists, expand, get_curr_dir, is_exist,
     new_dir, normalize, normalize_path, remove_dir_all, tilda_desir, write, write_atomic,
@@ -245,7 +248,13 @@ fn normalize_path_alias() {
 
 #[test]
 fn expand_absolute_unchanged() {
-    assert_eq!(expand(Path::new("/tmp/x")), PathBuf::from("/tmp/x"));
+    // Without a drive letter "/tmp/x" is relative on Windows
+    let abs = if cfg!(windows) {
+        "C:\\tmp\\x"
+    } else {
+        "/tmp/x"
+    };
+    assert_eq!(expand(Path::new(abs)), PathBuf::from(abs));
 }
 
 #[test]
