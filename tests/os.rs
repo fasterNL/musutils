@@ -46,7 +46,7 @@ mod v1 {
 
 #[cfg(feature = "os-v2")]
 mod v2 {
-    use musutils::os::{Arch, OS, get_arch, get_os};
+    use musutils::os::v2::{Arch, OS, get_arch, get_os};
 
     const ALL_OS: &[OS] = &[OS::Windows, OS::Linux, OS::MacOs, OS::Unknown];
     const ALL_ARCH: &[Arch] = &[Arch::X86, Arch::X64, Arch::Arm, Arch::Arm64, Arch::Unknown];

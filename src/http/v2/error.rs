@@ -16,7 +16,7 @@ impl fmt::Display for HttpError {
             HttpError::Status(code) => write!(f, "http returned non-success status: {code}"),
             HttpError::Io(e) => write!(f, "io error: {e}"),
             HttpError::HashMismatch { expected, actual } => {
-                write!(f, "sha1 mismatch: expected {expected}, got {actual}")
+                write!(f, "hash mismatch: expected {expected}, got {actual}")
             }
             HttpError::RetriesExceeded(n) => write!(f, "retries exceeded ({n})"),
         }

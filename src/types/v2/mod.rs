@@ -4,5 +4,5 @@ mod status;
 
 #[allow(deprecated)]
 pub use deoption::deoption;
-pub use line::{draw, draw_colored};
+pub use line::{draw, draw_auto_colored, draw_colored};
 pub use status::Status;

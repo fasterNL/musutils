@@ -32,7 +32,10 @@ pub fn json_as_table(json_vec: &[Value]) -> Result<String, TableError> {
     for value in json_vec {
         if let Some(obj) = value.as_object() {
             for (i, k) in keys.iter().enumerate() {
-                let cell = obj.get(k).map(value_to_string).unwrap_or_default();
+                let cell = obj
+                    .get(k)
+                    .map(value_to_string)
+                    .unwrap_or_else(|| "N/A".to_string());
                 let w = width_of(&cell);
                 if w > widths[i] {
                     widths[i] = w;

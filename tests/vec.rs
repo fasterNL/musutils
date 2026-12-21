@@ -73,7 +73,7 @@ mod v1 {
 
 #[cfg(feature = "vec-v2")]
 mod v2 {
-    use musutils::vec::{
+    use musutils::vec::v2::{
         PageError, TableError, get_page, json_as_table, page, print_json_as_table,
     };
     use serde_json::json;

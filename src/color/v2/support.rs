@@ -1,6 +1,6 @@
 use std::io::IsTerminal;
 
-pub fn color_supported() -> bool {
+fn env_allows_color() -> bool {
     if std::env::var_os("NO_COLOR").is_some() {
         return false;
     }
@@ -14,5 +14,13 @@ pub fn color_supported() -> bool {
     {
         return false;
     }
-    std::io::stdout().is_terminal()
+    true
+}
+
+pub fn color_supported() -> bool {
+    env_allows_color() && std::io::stdout().is_terminal()
+}
+
+pub fn color_supported_stderr() -> bool {
+    env_allows_color() && std::io::stderr().is_terminal()
 }

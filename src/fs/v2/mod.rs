@@ -20,4 +20,4 @@ pub use expand::{expand, tilda_desir};
 pub use normalize::{normalize, normalize_path};
 pub use remove_dir_all::remove_dir_all;
 pub use test::test;
-pub use write::{write, write_atomic, write_bytes};
+pub use write::{write, write_atomic, write_atomic_private, write_bytes};

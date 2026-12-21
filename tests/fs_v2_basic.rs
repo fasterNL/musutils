@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use common::TempDir;
 #[cfg(unix)]
 use common::env_lock;
-use musutils::fs::{
+use musutils::fs::v2::{
     copy, copy_dir_all, create_dir_all, current_dir, exists, expand, get_curr_dir, is_exist,
     new_dir, normalize, normalize_path, remove_dir_all, tilda_desir, write, write_atomic,
     write_bytes,
@@ -50,7 +50,7 @@ impl Drop for HomeGuard {
 fn current_dir_and_get_curr_dir_match_std() {
     let cwd = std::env::current_dir().unwrap();
     assert_eq!(current_dir().unwrap(), cwd);
-    assert_eq!(get_curr_dir(), cwd);
+    assert_eq!(get_curr_dir().unwrap(), cwd);
 }
 
 #[test]
@@ -281,5 +281,5 @@ fn tilda_desir_alias_for_expand() {
 
 #[test]
 fn test_smoke() {
-    musutils::fs::test();
+    musutils::fs::v2::test();
 }

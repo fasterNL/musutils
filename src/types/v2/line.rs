@@ -1,4 +1,4 @@
-use crate::color::{Colors, color_str};
+use crate::color::v2::{Colors, color_str, color_str_auto};
 
 pub fn draw(c: char, count: usize) -> String {
     c.to_string().repeat(count)
@@ -6,6 +6,10 @@ pub fn draw(c: char, count: usize) -> String {
 
 pub fn draw_colored(c: char, count: usize, color: Colors) -> String {
     color_str(&draw(c, count), color)
+}
+
+pub fn draw_auto_colored(c: char, count: usize, color: Colors) -> String {
+    color_str_auto(&draw(c, count), color)
 }
 
 #[cfg(test)]

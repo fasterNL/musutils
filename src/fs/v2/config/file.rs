@@ -1,6 +1,6 @@
 use super::ConfigError;
 use super::paths::config_path;
-use crate::fs::write_atomic;
+use crate::fs::v2::write_atomic;
 
 pub fn get(
     app_name: &str,

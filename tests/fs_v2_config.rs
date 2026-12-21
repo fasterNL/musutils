@@ -7,9 +7,9 @@ use std::ffi::OsString;
 use std::path::Path;
 
 use common::TempDir;
-use musutils::fs::config::{Config, ConfigError, get_value, parse_value_as};
+use musutils::fs::v2::config::{Config, ConfigError, get_value, parse_value_as};
 #[cfg(unix)]
-use musutils::fs::config::{config_dir, config_path, get, rewrite};
+use musutils::fs::v2::config::{config_dir, config_path, get, rewrite};
 use serde_json::json;
 
 #[cfg(unix)]

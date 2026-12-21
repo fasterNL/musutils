@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
@@ -12,6 +12,8 @@ use super::{HttpError, download_to, download_to_sha1};
 pub enum HashAlgo {
     None,
     Sha1,
+    Sha256,
+    Sha512,
 }
 
 pub struct AsyncDownloader {
@@ -30,7 +32,7 @@ impl AsyncDownloader {
             semaphore: Arc::new(Semaphore::new(max_concurrent.max(1))),
             join_set: JoinSet::new(),
             algo,
-            retries: 25,
+            retries: 5,
             total: Arc::new(AtomicUsize::new(0)),
             done: Arc::new(AtomicUsize::new(0)),
             errors: Arc::new(AtomicUsize::new(0)),
@@ -47,8 +49,8 @@ impl AsyncDownloader {
         url: String,
         path: PathBuf,
         hash: Option<String>,
-        task_start_msg: Option<String>,
-        success_msg: Option<String>,
+        _task_start_msg: Option<String>,
+        _success_msg: Option<String>,
     ) {
         let sem = Arc::clone(&self.semaphore);
         let algo = self.algo;
@@ -66,19 +68,13 @@ impl AsyncDownloader {
                     .await
                     .map_err(|e| HttpError::Io(std::io::Error::other(e)))?;
 
-                let file_name = path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("")
-                    .to_string();
-                let path_str = path.to_string_lossy().into_owned();
-
-                if let Some(msg) = task_start_msg {
-                    let formatted = msg.replace("{0}", &file_name).replace("{1}", &path_str);
-                    println!("{formatted}");
-                }
-
                 match (algo, hash) {
+                    (HashAlgo::Sha256, Some(expected)) => {
+                        super::download_to_sha256(url, &path, expected, retries).await?
+                    }
+                    (HashAlgo::Sha512, Some(expected)) => {
+                        super::download_to_sha512(url, &path, expected, retries).await?
+                    }
                     (HashAlgo::Sha1, Some(expected)) => {
                         download_to_sha1(url, path.clone(), expected, retries).await?;
                     }
@@ -111,11 +107,6 @@ impl AsyncDownloader {
                     }
                 }
 
-                if let Some(msg) = success_msg {
-                    let formatted = msg.replace("{0}", &file_name).replace("{1}", &path_str);
-                    println!("{formatted}");
-                }
-
                 Ok::<(), HttpError>(())
             }
             .await;
@@ -139,62 +130,22 @@ impl AsyncDownloader {
         F: FnMut(usize, usize, usize),
     {
         let mut errors = Vec::new();
-        let started = Instant::now();
         let total = self.total.load(Ordering::Relaxed);
-        let mut next_report = Instant::now() + Duration::from_secs(1);
 
-        eprintln!("  starting {} download(s)...", total);
-
-        loop {
-            let timed =
-                tokio::time::timeout(Duration::from_millis(500), self.join_set.join_next()).await;
-
-            match timed {
-                Ok(Some(result)) => {
-                    match result {
-                        Err(join_err) => {
-                            errors.push(HttpError::Io(std::io::Error::other(join_err)))
-                        }
-                        Ok(Err(e)) => errors.push(e),
-                        Ok(Ok(())) => {}
-                    }
-                    on_progress(
-                        self.done.load(Ordering::Relaxed),
-                        total,
-                        self.errors.load(Ordering::Relaxed),
-                    );
+        while let Some(result) = self.join_set.join_next().await {
+            match result {
+                Err(join_err) => {
+                    errors.push(HttpError::Io(std::io::Error::other(join_err)));
                 }
-                Ok(None) => break,
-                Err(_) => {}
+                Ok(Err(e)) => errors.push(e),
+                Ok(Ok(())) => {}
             }
-
-            let now = Instant::now();
-            if now >= next_report {
-                let done = self.done.load(Ordering::Relaxed);
-                let errors_n = self.errors.load(Ordering::Relaxed);
-                let elapsed = started.elapsed().as_secs_f64();
-                let rate = if elapsed > 0.0 {
-                    done as f64 / elapsed
-                } else {
-                    0.0
-                };
-                eprintln!(
-                    "  [{}/{}] done, {} error(s), {:.1}s elapsed, {:.1} task(s)/s",
-                    done, total, errors_n, elapsed, rate
-                );
-                next_report = now + Duration::from_secs(1);
-            }
+            on_progress(
+                self.done.load(Ordering::Relaxed),
+                total,
+                self.errors.load(Ordering::Relaxed),
+            );
         }
-
-        let done = self.done.load(Ordering::Relaxed);
-        let elapsed = started.elapsed().as_secs_f64();
-        eprintln!(
-            "  [done] {}/{} completed, {} error(s) in {:.1}s",
-            done,
-            total,
-            errors.len(),
-            elapsed
-        );
 
         if errors.is_empty() {
             Ok(())

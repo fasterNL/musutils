@@ -5,6 +5,6 @@ pub fn current_dir() -> io::Result<PathBuf> {
     std::env::current_dir()
 }
 
-pub fn get_curr_dir() -> PathBuf {
-    current_dir().expect("Failed to get current working directory")
+pub fn get_curr_dir() -> io::Result<PathBuf> {
+    current_dir()
 }

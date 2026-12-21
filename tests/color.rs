@@ -1,7 +1,9 @@
 mod common;
 
-#[cfg(any(feature = "color-v1", feature = "color-v2"))]
-use musutils::color::{Colors, color_str};
+#[cfg(all(feature = "color-v1", not(feature = "color-v2")))]
+use musutils::color::v1::{Colors, color_str};
+#[cfg(feature = "color-v2")]
+use musutils::color::v2::{Colors, color_str};
 
 #[cfg(any(feature = "color-v1", feature = "color-v2"))]
 const ALL_COLORS: &[Colors] = &[
@@ -141,7 +143,7 @@ fn restore_env(saved: SavedEnv) {
 #[cfg(feature = "color-v2")]
 #[test]
 fn color_str_auto_disabled_by_no_color() {
-    use musutils::color::color_str_auto;
+    use musutils::color::v2::color_str_auto;
     let _g = common::env_lock();
     let saved = save_env();
     suppress_no_color();
@@ -152,7 +154,7 @@ fn color_str_auto_disabled_by_no_color() {
 #[cfg(feature = "color-v2")]
 #[test]
 fn color_str_auto_disabled_by_clicolor_zero() {
-    use musutils::color::color_str_auto;
+    use musutils::color::v2::color_str_auto;
     let _g = common::env_lock();
     let saved = save_env();
     unsafe {
@@ -167,7 +169,7 @@ fn color_str_auto_disabled_by_clicolor_zero() {
 #[cfg(feature = "color-v2")]
 #[test]
 fn color_str_auto_disabled_by_term_dumb() {
-    use musutils::color::color_str_auto;
+    use musutils::color::v2::color_str_auto;
     let _g = common::env_lock();
     let saved = save_env();
     unsafe {
@@ -182,7 +184,7 @@ fn color_str_auto_disabled_by_term_dumb() {
 #[cfg(feature = "color-v2")]
 #[test]
 fn color_str_auto_ignores_nonzero_clicolor() {
-    use musutils::color::color_str_auto;
+    use musutils::color::v2::color_str_auto;
     let _g = common::env_lock();
     let saved = save_env();
     unsafe {

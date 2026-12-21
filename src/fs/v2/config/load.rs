@@ -5,7 +5,7 @@ use serde_json::Value;
 use super::Config;
 use super::ConfigError;
 use super::paths::config_path;
-use crate::fs::write_atomic;
+use crate::fs::v2::write_atomic;
 
 impl Config {
     pub fn load(app_name: &str, file_name: &str) -> Result<Self, ConfigError> {
@@ -47,7 +47,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("musutils_cfg_v2_{}", std::process::id()));
         let file = dir.join("cfg.json");
         let cfg = Config::from_value(json!({"a": 1}));
-        crate::fs::write(&file, serde_json::to_vec(&cfg.as_value().clone()).unwrap()).unwrap();
+        crate::fs::v2::write(&file, serde_json::to_vec(&cfg.as_value().clone()).unwrap()).unwrap();
         let loaded = Config::load_path(&file).unwrap();
         assert_eq!(loaded.as_value()["a"], json!(1));
         let _ = std::fs::remove_dir_all(&dir);

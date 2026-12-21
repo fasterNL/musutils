@@ -1,14 +1,33 @@
 use std::path::PathBuf;
 
 pub fn config_dir(app_name: &str) -> PathBuf {
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(target_os = "linux")]
     {
-        let home = home::home_dir().unwrap_or_else(|| PathBuf::from("~"));
+        if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
+            let xdg_path = PathBuf::from(xdg);
+            if !xdg_path.as_os_str().is_empty() && xdg_path.is_absolute() {
+                return xdg_path.join(app_name);
+            }
+        }
+        let home = home::home_dir().unwrap_or_else(|| PathBuf::from("."));
         home.join(".config").join(app_name)
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let home = home::home_dir().unwrap_or_else(|| PathBuf::from("."));
+        home.join("Library")
+            .join("Application Support")
+            .join(app_name)
     }
     #[cfg(target_os = "windows")]
     {
-        let home = home::home_dir().unwrap_or_else(|| PathBuf::from("~"));
+        if let Some(appdata) = std::env::var_os("APPDATA") {
+            let path = PathBuf::from(appdata);
+            if !path.as_os_str().is_empty() {
+                return path.join(app_name);
+            }
+        }
+        let home = home::home_dir().unwrap_or_else(|| PathBuf::from("."));
         home.join("AppData").join("Roaming").join(app_name)
     }
     #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]

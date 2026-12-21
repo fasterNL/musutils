@@ -6,6 +6,7 @@ V2 := color-v2 types-v2 fs-v2 vec-v2 http-v2 os-v2
 all: test
 
 test: test-v1 test-v2
+	cargo test --all-features
 
 test-v1:
 	cargo test --features "$(V1)"
@@ -50,4 +51,3 @@ help:
 	@echo "  clean       cargo clean"
 	@echo "  help        Show this help"
 	@echo ""
-	@echo "Note: do NOT use 'cargo test --all-features' — v1/v2 are mutually exclusive."

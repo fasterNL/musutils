@@ -1,6 +1,6 @@
 [package]
 name = "musutils"
-version = "0.7.0"
+version = "0.8.0"
 edition = "2024"
 authors = ["Mus <cuteemus@gmail.com>"]
 description = "my rust utils for my rust projects"
@@ -10,12 +10,13 @@ keywords = ["utils", "tools"]
 categories = ["development-tools"]
 
 [dependencies]
-home = "0.5"
-serde_json = "1.0.154"
-serde = { version = "1.0", features = ["derive"] }
-reqwest = { version = "0.13", features = ["json"] }
-sha1 = "0.11"
-tokio = { version = "1", features = ["full"] }
+home = { version = "0.5", optional = true }
+serde_json = { version = "1.0.154", optional = true }
+serde = { version = "1.0", features = ["derive"], optional = true }
+reqwest = { version = "0.13", features = ["json"], optional = true }
+sha1 = { version = "0.11", optional = true }
+sha2 = {version="0.11", optional=true}
+tokio = { version = "1", features = ["fs", "io-util", "rt", "sync", "time"], optional = true }
 
 [dev-dependencies]
 serde_json = "1.0.154"
@@ -23,15 +24,15 @@ tokio = { version = "1", features = ["macros", "rt-multi-thread", "time", "fs"] 
 
 [features]
 default = []
-fs-v1 = []
-fs-v2 = []
-vec-v1 = []
-vec-v2 = []
-http-v1 = []
-http-v2 = []
+fs-v1 = ["types-v1", "dep:home", "dep:serde", "dep:serde_json"]
+fs-v2 = ["dep:home", "dep:serde", "dep:serde_json"]
+vec-v1 = ["dep:serde_json"]
+vec-v2 = ["dep:serde_json"]
+http-v1 = ["fs-v1", "dep:reqwest", "dep:serde_json", "dep:sha1", "dep:tokio"]
+http-v2 = ["dep:sha2","dep:serde","dep:reqwest", "dep:serde_json", "dep:sha1", "dep:tokio"]
 color-v1 = []
 color-v2 = []
 os-v1 = []
 os-v2 = []
-types-v1 = []
-types-v2 = []
+types-v1 = ["color-v1"]
+types-v2 = ["color-v2"]

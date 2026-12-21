@@ -21,33 +21,6 @@ mod types_macros;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
-#[cfg(all(
-    feature = "fs-v1",
-    not(any(feature = "types-v1", feature = "types-v2"))
-))]
-compile_error!("feature `fs-v1` requires `types-v1` or `types-v2`");
-
-#[cfg(all(
-    feature = "types-v1",
-    not(any(feature = "color-v1", feature = "color-v2"))
-))]
-compile_error!("feature `types-v1` requires `color-v1` or `color-v2`");
-
-#[cfg(all(
-    feature = "types-v2",
-    not(any(feature = "color-v1", feature = "color-v2"))
-))]
-compile_error!("feature `types-v2` requires `color-v1` or `color-v2`");
-
-#[cfg(all(feature = "http-v1", not(any(feature = "fs-v1", feature = "fs-v2"))))]
-compile_error!("feature `http-v1` requires `fs-v1` or `fs-v2`");
-
-#[cfg(all(
-    feature = "http-v1",
-    not(any(feature = "types-v1", feature = "types-v2"))
-))]
-compile_error!("feature `http-v1` requires `types-v1` or `types-v2`");
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ModuleInfo {
     pub name: &'static str,
@@ -63,7 +36,7 @@ pub fn available_modules() -> Vec<ModuleInfo> {
         name: "fs",
         generation: 1,
     });
-    #[cfg(feature = "fs-v2")]
+    #[cfg(all(feature = "fs-v2", not(feature = "fs-v1")))]
     out.push(ModuleInfo {
         name: "fs",
         generation: 2,
@@ -74,7 +47,7 @@ pub fn available_modules() -> Vec<ModuleInfo> {
         name: "vec",
         generation: 1,
     });
-    #[cfg(feature = "vec-v2")]
+    #[cfg(all(feature = "vec-v2", not(feature = "vec-v1")))]
     out.push(ModuleInfo {
         name: "vec",
         generation: 2,
@@ -85,7 +58,7 @@ pub fn available_modules() -> Vec<ModuleInfo> {
         name: "http",
         generation: 1,
     });
-    #[cfg(feature = "http-v2")]
+    #[cfg(all(feature = "http-v2", not(feature = "http-v1")))]
     out.push(ModuleInfo {
         name: "http",
         generation: 2,
@@ -96,7 +69,7 @@ pub fn available_modules() -> Vec<ModuleInfo> {
         name: "types",
         generation: 1,
     });
-    #[cfg(feature = "types-v2")]
+    #[cfg(all(feature = "types-v2", not(feature = "types-v1")))]
     out.push(ModuleInfo {
         name: "types",
         generation: 2,
@@ -107,7 +80,7 @@ pub fn available_modules() -> Vec<ModuleInfo> {
         name: "color",
         generation: 1,
     });
-    #[cfg(feature = "color-v2")]
+    #[cfg(all(feature = "color-v2", not(feature = "color-v1")))]
     out.push(ModuleInfo {
         name: "color",
         generation: 2,
@@ -118,7 +91,7 @@ pub fn available_modules() -> Vec<ModuleInfo> {
         name: "os",
         generation: 1,
     });
-    #[cfg(feature = "os-v2")]
+    #[cfg(all(feature = "os-v2", not(feature = "os-v1")))]
     out.push(ModuleInfo {
         name: "os",
         generation: 2,

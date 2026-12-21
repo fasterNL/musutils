@@ -6,9 +6,11 @@ use std::fs;
 use std::path::PathBuf;
 
 use common::{HttpConfig, TempDir, spawn_http_server};
-use musutils::http::HttpError;
-use musutils::http::async_downloader::{AsyncDownloader, HashAlgo};
-use musutils::http::{download_to, download_to_sha1, get_file, get_github_json_str, get_json_str};
+use musutils::http::v2::HttpError;
+use musutils::http::v2::async_downloader::{AsyncDownloader, HashAlgo};
+use musutils::http::v2::{
+    download_to, download_to_sha1, get_file, get_github_json_str, get_json_str,
+};
 
 const HELLO_SHA1: &str = "aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d";
 
@@ -45,12 +47,12 @@ async fn get_file_connection_refused_err() {
 }
 
 #[tokio::test]
-async fn get_json_str_pretty() {
+async fn get_json_str_preserves_input() {
     let srv = spawn_http_server(HttpConfig::ok_json(b"{\"a\":1}".to_vec(), 1));
     let s = get_json_str(srv.url).await.unwrap();
     assert!(s.contains("\"a\""));
     assert!(s.contains('1'));
-    assert!(s.contains('\n'));
+    assert_eq!(s, r#"{"a":1}"#);
 }
 
 #[tokio::test]
@@ -182,7 +184,7 @@ fn http_error_display_all_variants() {
         actual: "bbb".into(),
     }
     .to_string();
-    assert!(s.contains("sha1 mismatch"));
+    assert!(s.contains("hash mismatch"));
     assert!(s.contains("aaa"));
     assert!(s.contains("bbb"));
 
@@ -367,4 +369,28 @@ async fn async_downloader_join_with_progress_empty_never_called() {
         .await
         .unwrap();
     assert!(!called);
+}
+
+#[tokio::test]
+async fn sha2_downloads() {
+    let dir = TempDir::new("sha2");
+    let file = dir.join("data");
+    let serve = || spawn_http_server(HttpConfig::ok_bytes(b"hello".to_vec(), 1)).url;
+    musutils::http::v2::download_to_sha256(
+        serve(),
+        &file,
+        "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+        0,
+    )
+    .await
+    .unwrap();
+    musutils::http::v2::download_to_sha512(
+        serve(),
+        &file,
+        "9b71d224bd62f3785d96d46ad3ea3d73319bfbc2890caadae2dff72519673ca72323c3d99ba5c11d7c7acc6e14b8c5da0c4663475c2e5c3adef46f73bcdec043",
+        0,
+    )
+    .await
+    .unwrap();
+    assert_eq!(fs::read(file).unwrap(), b"hello");
 }

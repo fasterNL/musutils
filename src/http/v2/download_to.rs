@@ -1,16 +1,73 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
+
+use tokio::io::AsyncWriteExt;
 
 use super::HttpError;
-use super::get_file::get_file;
+use super::client::client;
+
+static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
+
+pub(crate) fn temp_path_for(path: &Path) -> Result<PathBuf, HttpError> {
+    let file_name = path.file_name().ok_or_else(|| {
+        HttpError::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "path has no file name",
+        ))
+    })?;
+    let seq = TMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let tmp_name = format!(
+        ".{}.part-{}-{}",
+        file_name.to_string_lossy(),
+        std::process::id(),
+        seq
+    );
+    Ok(path.with_file_name(tmp_name))
+}
+
+pub(crate) fn parse_retry_after(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
+    let val = headers.get(reqwest::header::RETRY_AFTER)?.to_str().ok()?;
+    let secs: u64 = val.trim().parse().ok()?;
+    Some(Duration::from_secs(secs.min(30)))
+}
 
 pub async fn download_to(url: impl Into<String>, path: impl AsRef<Path>) -> Result<(), HttpError> {
-    let bytes = get_file(url).await?;
+    let url = url.into();
     let path = path.as_ref();
+
+    let mut response = client().get(&url).send().await?;
+    if !response.status().is_success() {
+        return Err(HttpError::Status(response.status().as_u16()));
+    }
+
     if let Some(parent) = path.parent()
         && !parent.as_os_str().is_empty()
     {
         tokio::fs::create_dir_all(parent).await?;
     }
-    tokio::fs::write(path, bytes).await?;
+
+    let tmp_path = temp_path_for(path)?;
+    let mut file = tokio::fs::File::create_new(&tmp_path).await?;
+    let write_res = async {
+        while let Some(chunk) = response.chunk().await? {
+            file.write_all(&chunk).await?;
+        }
+        file.flush().await?;
+        Ok::<(), HttpError>(())
+    }
+    .await;
+    drop(file);
+
+    if let Err(err) = write_res {
+        let _ = tokio::fs::remove_file(&tmp_path).await;
+        return Err(err);
+    }
+
+    if let Err(err) = tokio::fs::rename(&tmp_path, path).await {
+        let _ = tokio::fs::remove_file(&tmp_path).await;
+        return Err(HttpError::Io(err));
+    }
+
     Ok(())
 }

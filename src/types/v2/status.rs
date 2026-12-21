@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::color::{Colors, color_str};
+use crate::color::v2::{Colors, color_str, color_supported};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Status {
@@ -52,6 +52,21 @@ impl Status {
             Status::Note | Status::Select | Status::Option => color_str(text, Colors::Yellow),
             Status::Quote => color_str(text, Colors::Gray),
             Status::Question => color_str(text, Colors::Purple),
+        }
+    }
+
+    pub fn for_stderr(&self) -> String {
+        if crate::color::v2::color_supported_stderr() {
+            self.as_colored_str()
+        } else {
+            self.to_string()
+        }
+    }
+    pub fn as_auto_colored_str(&self) -> String {
+        if color_supported() {
+            self.as_colored_str()
+        } else {
+            self.as_plain_str().to_string()
         }
     }
 }

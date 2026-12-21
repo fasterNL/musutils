@@ -12,7 +12,17 @@ pub fn copy_dir_all<P: AsRef<Path>, Q: AsRef<Path>>(from: P, to: Q) -> io::Resul
         let file_type = entry.file_type()?;
         let target_path = to.join(entry.file_name());
 
-        if file_type.is_dir() {
+        if file_type.is_symlink() {
+            #[cfg(unix)]
+            {
+                let link_target = std::fs::read_link(entry.path())?;
+                std::os::unix::fs::symlink(link_target, target_path)?;
+            }
+            #[cfg(not(unix))]
+            {
+                std::fs::copy(entry.path(), target_path)?;
+            }
+        } else if file_type.is_dir() {
             copy_dir_all(entry.path(), target_path)?;
         } else {
             std::fs::copy(entry.path(), target_path)?;

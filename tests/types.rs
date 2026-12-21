@@ -3,8 +3,10 @@ mod common;
 #[cfg(any(feature = "types-v1", feature = "types-v2"))]
 use musutils::color::{Colors, color_str};
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
-use musutils::types::Status;
+#[cfg(all(feature = "types-v1", not(feature = "types-v2")))]
+use musutils::types::v1::Status;
+#[cfg(feature = "types-v2")]
+use musutils::types::v2::Status;
 
 #[cfg(any(feature = "types-v1", feature = "types-v2"))]
 const ALL_STATUSES: &[Status] = &[
@@ -217,8 +219,8 @@ fn v1_draw_colored_wraps() {
 #[cfg(feature = "types-v2")]
 #[test]
 fn v2_draw_repeats() {
-    use musutils::types::draw;
-    use musutils::types::line;
+    use musutils::types::v2::draw;
+    use musutils::types::v2::line;
     assert_eq!(draw('-', 0), "");
     assert_eq!(draw('x', 5), "xxxxx");
     assert_eq!(line::draw('a', 3), "aaa");
@@ -228,10 +230,16 @@ fn v2_draw_repeats() {
 #[cfg(feature = "types-v2")]
 #[test]
 fn v2_draw_colored_wraps() {
-    use musutils::types::draw_colored;
-    use musutils::types::line;
-    let s = draw_colored('*', 3, Colors::Red);
-    assert_eq!(s, color_str("***", Colors::Red));
-    let s2 = line::draw_colored('#', 2, Colors::Blue);
-    assert_eq!(s2, color_str("##", Colors::Blue));
+    use musutils::types::v2::draw_colored;
+    use musutils::types::v2::line;
+    let s = draw_colored('*', 3, musutils::color::v2::Colors::Red);
+    assert_eq!(
+        s,
+        musutils::color::v2::color_str("***", musutils::color::v2::Colors::Red)
+    );
+    let s2 = line::draw_colored('#', 2, musutils::color::v2::Colors::Blue);
+    assert_eq!(
+        s2,
+        musutils::color::v2::color_str("##", musutils::color::v2::Colors::Blue)
+    );
 }

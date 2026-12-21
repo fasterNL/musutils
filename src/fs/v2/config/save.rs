@@ -3,7 +3,7 @@ use std::path::Path;
 
 use super::Config;
 use super::ConfigError;
-use crate::fs::write_atomic;
+use crate::fs::v2::write_atomic;
 
 impl Config {
     pub fn save(&self) -> Result<(), ConfigError> {
