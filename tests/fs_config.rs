@@ -16,30 +16,30 @@ use serde_json::json;
 use common::env_lock;
 
 #[cfg(unix)]
-struct HomeGuard {
+struct ConfigHomeGuard {
     _g: std::sync::MutexGuard<'static, ()>,
     saved: Option<OsString>,
 }
 
 #[cfg(unix)]
-impl HomeGuard {
-    fn new(home: &Path) -> Self {
+impl ConfigHomeGuard {
+    fn new(config_home: &Path) -> Self {
         let _g = env_lock();
-        let saved = std::env::var_os("HOME");
+        let saved = std::env::var_os("XDG_CONFIG_HOME");
         unsafe {
-            std::env::set_var("HOME", home);
+            std::env::set_var("XDG_CONFIG_HOME", config_home.join(".config"));
         }
         Self { _g, saved }
     }
 }
 
 #[cfg(unix)]
-impl Drop for HomeGuard {
+impl Drop for ConfigHomeGuard {
     fn drop(&mut self) {
         unsafe {
             match &self.saved {
-                Some(v) => std::env::set_var("HOME", v),
-                None => std::env::remove_var("HOME"),
+                Some(v) => std::env::set_var("XDG_CONFIG_HOME", v),
+                None => std::env::remove_var("XDG_CONFIG_HOME"),
             }
         }
     }
@@ -317,7 +317,7 @@ fn get_value_and_parse_value_as() {
 #[test]
 fn config_dir_uses_home() {
     let dir = TempDir::new("fsv2_cfg_dir");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     assert_eq!(
         config_dir("myapp"),
         dir.path().join(".config").join("myapp")
@@ -328,7 +328,7 @@ fn config_dir_uses_home() {
 #[test]
 fn config_path_joins_file() {
     let dir = TempDir::new("fsv2_cfg_path");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     assert_eq!(
         config_path("myapp", "conf.json"),
         dir.path().join(".config").join("myapp").join("conf.json")
@@ -339,7 +339,7 @@ fn config_path_joins_file() {
 #[test]
 fn file_get_creates_default_and_returns_it() {
     let dir = TempDir::new("fsv2_cfg_file_get");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     let content = get("myapp", "conf.json", Some("{\"a\":1}")).unwrap();
     assert_eq!(content, "{\"a\":1}");
     let path = dir.path().join(".config").join("myapp").join("conf.json");
@@ -350,7 +350,7 @@ fn file_get_creates_default_and_returns_it() {
 #[test]
 fn file_get_reads_existing() {
     let dir = TempDir::new("fsv2_cfg_file_ex");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     let path = dir.path().join(".config").join("myapp");
     std::fs::create_dir_all(&path).unwrap();
     std::fs::write(path.join("conf.json"), b"existing").unwrap();
@@ -362,7 +362,7 @@ fn file_get_reads_existing() {
 #[test]
 fn file_get_missing_no_default_err() {
     let dir = TempDir::new("fsv2_cfg_file_miss");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     let err = get("myapp", "nope.json", None).unwrap_err();
     assert!(matches!(err, ConfigError::Io(_)));
 }
@@ -371,7 +371,7 @@ fn file_get_missing_no_default_err() {
 #[test]
 fn file_rewrite_then_get() {
     let dir = TempDir::new("fsv2_cfg_file_rw");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     rewrite("myapp", "conf.json", "{\"k\":1}").unwrap();
     assert_eq!(get("myapp", "conf.json", None).unwrap(), "{\"k\":1}");
 }
@@ -380,7 +380,7 @@ fn file_rewrite_then_get() {
 #[test]
 fn load_by_app_name() {
     let dir = TempDir::new("fsv2_cfg_load");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     rewrite("myapp", "conf.json", "{\"a\":42}").unwrap();
     let cfg = Config::load("myapp", "conf.json").unwrap();
     assert_eq!(cfg.get_as::<i32>("a").unwrap(), 42);
@@ -394,7 +394,7 @@ fn load_by_app_name() {
 #[test]
 fn load_or_create_writes_and_loads_default() {
     let dir = TempDir::new("fsv2_cfg_loc");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     let cfg = Config::load_or_create("myapp", "conf.json", "{\"x\":1}").unwrap();
     assert_eq!(cfg.get_as::<i32>("x").unwrap(), 1);
     let path = dir.path().join(".config").join("myapp").join("conf.json");
@@ -406,7 +406,7 @@ fn load_or_create_writes_and_loads_default() {
 #[test]
 fn load_or_create_uses_existing_file() {
     let dir = TempDir::new("fsv2_cfg_loc_ex");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     rewrite("myapp", "conf.json", "{\"x\":9}").unwrap();
     let cfg = Config::load_or_create("myapp", "conf.json", "{\"x\":1}").unwrap();
     assert_eq!(cfg.get_as::<i32>("x").unwrap(), 9);
@@ -416,7 +416,7 @@ fn load_or_create_uses_existing_file() {
 #[test]
 fn load_or_create_invalid_default_err() {
     let dir = TempDir::new("fsv2_cfg_loc_bad");
-    let _g = HomeGuard::new(dir.path());
+    let _g = ConfigHomeGuard::new(dir.path());
     let err = Config::load_or_create("myapp", "conf.json", "not json")
         .err()
         .unwrap();
