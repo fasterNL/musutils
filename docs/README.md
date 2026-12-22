@@ -35,6 +35,6 @@ The same checks are available through `make check`. The MkDocs site can be built
 - [Installation](pages/getting-started/installation.md)
 - [Cargo features](pages/getting-started/features.md)
 - [Module overview](pages/modules/index.md)
-- [Crate root](pages/lib.md)
+- [Crate root and enabled module list](pages/lib.md)
 
 The documentation site is built from `mkdocs.yml`.
