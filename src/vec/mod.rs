@@ -1,12 +1,11 @@
-#[cfg(all(feature = "vec-v1", feature = "vec-v2"))]
-compile_error!("features `vec-v1` and `vec-v2` are mutually exclusive; enable exactly one");
+mod compact;
+mod error;
+mod get_page;
+mod page;
+mod table;
 
-#[cfg(feature = "vec-v1")]
-pub mod v1;
-#[cfg(feature = "vec-v2")]
-pub mod v2;
-
-#[cfg(feature = "vec-v1")]
-pub use self::v1::*;
-#[cfg(all(feature = "vec-v2", not(feature = "vec-v1")))]
-pub use self::v2::*;
+pub use compact::compact_json_value;
+pub use error::{PageError, TableError};
+pub use get_page::get_page;
+pub use page::page;
+pub use table::{json_as_table, print_json_as_table};

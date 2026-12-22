@@ -1,12 +1,11 @@
+#![cfg(feature = "types")]
+
 mod common;
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 use musutils::color::{Colors, color_str};
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 use musutils::types::Status;
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 const ALL_STATUSES: &[Status] = &[
     Status::Ok,
     Status::Err,
@@ -23,7 +22,6 @@ const ALL_STATUSES: &[Status] = &[
     Status::Status,
 ];
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 #[test]
 fn status_as_str_values() {
     let cases = [
@@ -46,7 +44,6 @@ fn status_as_str_values() {
     }
 }
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 #[test]
 fn status_as_str_unique() {
     let mut seen: Vec<&'static str> = Vec::new();
@@ -57,7 +54,6 @@ fn status_as_str_unique() {
     }
 }
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 #[test]
 fn status_colored_wraps_with_esc_and_text() {
     for s in ALL_STATUSES {
@@ -76,7 +72,6 @@ fn status_colored_wraps_with_esc_and_text() {
     }
 }
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 #[test]
 fn status_colored_matches_expected_color() {
     assert_eq!(Status::Ok.as_colored_str(), color_str("!Ok", Colors::Lime));
@@ -127,7 +122,6 @@ fn status_colored_matches_expected_color() {
     );
 }
 
-#[cfg(feature = "types-v2")]
 #[test]
 fn status_plain_str_alias() {
     for s in ALL_STATUSES {
@@ -135,7 +129,6 @@ fn status_plain_str_alias() {
     }
 }
 
-#[cfg(feature = "types-v2")]
 #[test]
 fn status_display_matches_as_str() {
     for s in ALL_STATUSES {
@@ -143,7 +136,6 @@ fn status_display_matches_as_str() {
     }
 }
 
-#[cfg(feature = "types-v2")]
 #[test]
 fn status_eq_hash() {
     use std::collections::HashSet;
@@ -155,7 +147,6 @@ fn status_eq_hash() {
     assert_eq!(set.len(), ALL_STATUSES.len());
 }
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 #[test]
 #[allow(deprecated)]
 fn deoption_some_sets_found_true() {
@@ -165,7 +156,6 @@ fn deoption_some_sets_found_true() {
     assert!(found);
 }
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 #[test]
 #[allow(deprecated)]
 fn deoption_none_uses_default_and_sets_found_false() {
@@ -175,7 +165,6 @@ fn deoption_none_uses_default_and_sets_found_false() {
     assert!(!found);
 }
 
-#[cfg(any(feature = "types-v1", feature = "types-v2"))]
 #[test]
 #[allow(deprecated)]
 fn deoption_default_fn_not_called_on_some() {
@@ -194,42 +183,18 @@ fn deoption_default_fn_not_called_on_some() {
     assert!(!called);
 }
 
-#[cfg(feature = "types-v1")]
 #[test]
-fn v1_draw_repeats() {
-    use musutils::types::line::draw;
-    assert_eq!(draw('-', 0), "");
-    assert_eq!(draw('-', 1), "-");
-    assert_eq!(draw('x', 5), "xxxxx");
-    assert_eq!(draw('🦀', 3), "🦀🦀🦀");
-}
-
-#[cfg(feature = "types-v1")]
-#[test]
-fn v1_draw_colored_wraps() {
-    use musutils::types::line::draw_colored;
-    let s = draw_colored('*', 3, Colors::Red);
-    assert_eq!(s, color_str("***", Colors::Red));
-    let e = draw_colored('-', 0, Colors::Green);
-    assert_eq!(e, color_str("", Colors::Green));
-}
-
-#[cfg(feature = "types-v2")]
-#[test]
-fn v2_draw_repeats() {
-    use musutils::types::draw;
-    use musutils::types::line;
+fn draw_repeats() {
+    use musutils::types::{draw, line};
     assert_eq!(draw('-', 0), "");
     assert_eq!(draw('x', 5), "xxxxx");
     assert_eq!(line::draw('a', 3), "aaa");
     assert_eq!(draw('🦀', 2), "🦀🦀");
 }
 
-#[cfg(feature = "types-v2")]
 #[test]
-fn v2_draw_colored_wraps() {
-    use musutils::types::draw_colored;
-    use musutils::types::line;
+fn draw_colored_wraps() {
+    use musutils::types::{draw_colored, line};
     let s = draw_colored('*', 3, Colors::Red);
     assert_eq!(s, color_str("***", Colors::Red));
     let s2 = line::draw_colored('#', 2, Colors::Blue);

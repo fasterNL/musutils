@@ -1,9 +1,9 @@
+#![cfg(feature = "color")]
+
 mod common;
 
-#[cfg(any(feature = "color-v1", feature = "color-v2"))]
 use musutils::color::{Colors, color_str};
 
-#[cfg(any(feature = "color-v1", feature = "color-v2"))]
 const ALL_COLORS: &[Colors] = &[
     Colors::Green,
     Colors::Yellow,
@@ -19,7 +19,6 @@ const ALL_COLORS: &[Colors] = &[
     Colors::Reset,
 ];
 
-#[cfg(any(feature = "color-v1", feature = "color-v2"))]
 #[test]
 fn every_color_has_nonempty_term_code() {
     for c in ALL_COLORS {
@@ -33,13 +32,11 @@ fn every_color_has_nonempty_term_code() {
     }
 }
 
-#[cfg(any(feature = "color-v1", feature = "color-v2"))]
 #[test]
 fn reset_is_reset_code() {
     assert_eq!(Colors::Reset.as_term_code(), "\x1b[0m");
 }
 
-#[cfg(any(feature = "color-v1", feature = "color-v2"))]
 #[test]
 fn term_codes_are_distinct() {
     let mut seen: Vec<&'static str> = Vec::new();
@@ -52,21 +49,18 @@ fn term_codes_are_distinct() {
     }
 }
 
-#[cfg(any(feature = "color-v1", feature = "color-v2"))]
 #[test]
 fn color_str_wraps_text() {
     let s = color_str("hello", Colors::Red);
     assert_eq!(s, format!("{}{}{}", "\x1b[31m", "hello", "\x1b[0m"));
 }
 
-#[cfg(any(feature = "color-v1", feature = "color-v2"))]
 #[test]
 fn color_str_empty_text() {
     let s = color_str("", Colors::Green);
     assert_eq!(s, format!("{}{}", "\x1b[32m", "\x1b[0m"));
 }
 
-#[cfg(any(feature = "color-v1", feature = "color-v2"))]
 #[test]
 fn color_str_unicode_preserved() {
     let s = color_str("привет 🦀", Colors::Cyan);
@@ -75,7 +69,6 @@ fn color_str_unicode_preserved() {
     assert!(s.ends_with("\x1b[0m"));
 }
 
-#[cfg(feature = "color-v2")]
 #[test]
 fn colors_display_matches_term_code() {
     for &c in ALL_COLORS {
@@ -83,7 +76,6 @@ fn colors_display_matches_term_code() {
     }
 }
 
-#[cfg(feature = "color-v2")]
 #[test]
 fn colors_eq_hash() {
     use std::collections::HashSet;
@@ -95,7 +87,6 @@ fn colors_eq_hash() {
     assert_eq!(set.len(), ALL_COLORS.len());
 }
 
-#[cfg(feature = "color-v2")]
 fn suppress_no_color() {
     unsafe {
         std::env::set_var("NO_COLOR", "1");
@@ -104,14 +95,12 @@ fn suppress_no_color() {
     }
 }
 
-#[cfg(feature = "color-v2")]
 struct SavedEnv {
     no_color: Option<std::ffi::OsString>,
     clicolor: Option<std::ffi::OsString>,
     term: Option<std::ffi::OsString>,
 }
 
-#[cfg(feature = "color-v2")]
 fn save_env() -> SavedEnv {
     SavedEnv {
         no_color: std::env::var_os("NO_COLOR"),
@@ -120,7 +109,6 @@ fn save_env() -> SavedEnv {
     }
 }
 
-#[cfg(feature = "color-v2")]
 fn restore_env(saved: SavedEnv) {
     unsafe {
         match saved.no_color {
@@ -138,7 +126,6 @@ fn restore_env(saved: SavedEnv) {
     }
 }
 
-#[cfg(feature = "color-v2")]
 #[test]
 fn color_str_auto_disabled_by_no_color() {
     use musutils::color::color_str_auto;
@@ -149,7 +136,6 @@ fn color_str_auto_disabled_by_no_color() {
     restore_env(saved);
 }
 
-#[cfg(feature = "color-v2")]
 #[test]
 fn color_str_auto_disabled_by_clicolor_zero() {
     use musutils::color::color_str_auto;
@@ -164,7 +150,6 @@ fn color_str_auto_disabled_by_clicolor_zero() {
     restore_env(saved);
 }
 
-#[cfg(feature = "color-v2")]
 #[test]
 fn color_str_auto_disabled_by_term_dumb() {
     use musutils::color::color_str_auto;
@@ -179,7 +164,6 @@ fn color_str_auto_disabled_by_term_dumb() {
     restore_env(saved);
 }
 
-#[cfg(feature = "color-v2")]
 #[test]
 fn color_str_auto_ignores_nonzero_clicolor() {
     use musutils::color::color_str_auto;

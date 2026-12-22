@@ -18,19 +18,19 @@
 
 ## What is musutils
 
-`musutils` is a small Rust utility crate: colored terminal output, filesystem and configuration helpers, HTTP downloads, OS/architecture detection, vector pagination, JSON table formatting, and a handful of supporting types.
+`musutils` is a small Rust utility crate: colored terminal output, filesystem and configuration helpers, HTTP downloads, OS/architecture detection, vector pagination, JSON table formatting, and supporting types.
 
-The crate is **modular**. Every module is optional and enabled through Cargo features, and modules are versioned independently — most ship in two generations, `v1` and `v2`.
+The crate is modular. Every module is optional and enabled with its Cargo feature. Each module has one public API.
 
 ## Quick start
 
 ```toml
 [dependencies]
 musutils = { git = "https://github.com/musdev13/musutils", features = [
-    "color-v2",
-    "types-v2",
-    "fs-v2",
-    "os-v2",
+    "color",
+    "types",
+    "fs",
+    "os",
 ] }
 ```
 
@@ -49,9 +49,9 @@ fn main() {
 ## Where to go next
 
 - **[Installation](pages/getting-started/installation.md)** — how to add `musutils` to a project.
-- **[Features](pages/getting-started/features.md)** — how modules and generations are enabled.
-- **[Modules overview](pages/modules/index.md)** — the full list of modules and their generations.
-- **[Core API](pages/lib.md)** — `available_modules()`, `VERSION`, the `log!` macro, and other top-level items.
+- **[Features](pages/getting-started/features.md)** — how to enable optional modules.
+- **[Modules overview](pages/modules/index.md)** — the available modules and their APIs.
+- **[Core API](pages/lib.md)** — crate metadata constants and the `log!` macro.
 
 ## Requirements
 
