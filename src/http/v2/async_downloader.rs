@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use tokio::sync::Semaphore;
+use tokio::sync::{Semaphore, watch};
 use tokio::task::JoinSet;
 
 use super::{HttpError, download_to, download_to_sha1};
@@ -16,6 +16,17 @@ pub enum HashAlgo {
     Sha512,
 }
 
+#[derive(Clone)]
+pub struct DownloadCancellation {
+    cancel: watch::Sender<bool>,
+}
+
+impl DownloadCancellation {
+    pub fn cancel(&self) {
+        self.cancel.send_replace(true);
+    }
+}
+
 pub struct AsyncDownloader {
     semaphore: Arc<Semaphore>,
     join_set: JoinSet<Result<(), HttpError>>,
@@ -24,6 +35,7 @@ pub struct AsyncDownloader {
     total: Arc<AtomicUsize>,
     done: Arc<AtomicUsize>,
     errors: Arc<AtomicUsize>,
+    cancel: watch::Sender<bool>,
 }
 
 impl AsyncDownloader {
@@ -36,6 +48,7 @@ impl AsyncDownloader {
             total: Arc::new(AtomicUsize::new(0)),
             done: Arc::new(AtomicUsize::new(0)),
             errors: Arc::new(AtomicUsize::new(0)),
+            cancel: watch::Sender::new(false),
         }
     }
 
@@ -58,11 +71,12 @@ impl AsyncDownloader {
         let total = Arc::clone(&self.total);
         let done = Arc::clone(&self.done);
         let errors_counter = Arc::clone(&self.errors);
+        let mut cancel = self.cancel.subscribe();
 
         total.fetch_add(1, Ordering::Relaxed);
 
         self.join_set.spawn(async move {
-            let result = async {
+            let download = async {
                 let _permit = sem
                     .acquire_owned()
                     .await
@@ -108,8 +122,12 @@ impl AsyncDownloader {
                 }
 
                 Ok::<(), HttpError>(())
-            }
-            .await;
+            };
+            let result = tokio::select! {
+                biased;
+                _ = cancel.wait_for(|value| *value) => Err(HttpError::Cancelled),
+                result = download => result,
+            };
 
             if result.is_err() {
                 errors_counter.fetch_add(1, Ordering::Relaxed);
@@ -117,6 +135,18 @@ impl AsyncDownloader {
             done.fetch_add(1, Ordering::Relaxed);
             result
         });
+    }
+
+    /// Cancels queued and active transfers. Temporary partial files are cleaned up.
+    pub fn cancel(&self) {
+        self.cancel.send_replace(true);
+    }
+
+    /// Returns a handle that can cancel this downloader while `join` is running.
+    pub fn cancellation_handle(&self) -> DownloadCancellation {
+        DownloadCancellation {
+            cancel: self.cancel.clone(),
+        }
     }
 
     pub async fn join(&mut self) -> Result<(), Vec<HttpError>> {

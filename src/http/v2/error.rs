@@ -7,6 +7,7 @@ pub enum HttpError {
     Io(std::io::Error),
     HashMismatch { expected: String, actual: String },
     RetriesExceeded(u32),
+    Cancelled,
 }
 
 impl fmt::Display for HttpError {
@@ -19,6 +20,7 @@ impl fmt::Display for HttpError {
                 write!(f, "hash mismatch: expected {expected}, got {actual}")
             }
             HttpError::RetriesExceeded(n) => write!(f, "retries exceeded ({n})"),
+            HttpError::Cancelled => write!(f, "download cancelled"),
         }
     }
 }

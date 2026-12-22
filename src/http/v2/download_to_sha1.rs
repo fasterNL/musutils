@@ -6,7 +6,7 @@ use tokio::io::AsyncWriteExt;
 
 use super::HttpError;
 use super::client::client;
-use super::download_to::{parse_retry_after, temp_path_for};
+use super::download_to::{TempFileGuard, parse_retry_after, temp_path_for};
 
 async fn download_once<D: Digest>(
     url: &str,
@@ -33,6 +33,7 @@ async fn download_once<D: Digest>(
     }
 
     let tmp_path = temp_path_for(path).map_err(|e| (e, None))?;
+    let mut cleanup = TempFileGuard::new(tmp_path.clone());
     let mut file = tokio::fs::File::create_new(&tmp_path)
         .await
         .map_err(|e| (HttpError::Io(e), None))?;
@@ -61,14 +62,13 @@ async fn download_once<D: Digest>(
     drop(file);
 
     if let Err(err) = result {
-        let _ = tokio::fs::remove_file(&tmp_path).await;
         return Err((err, None));
     }
 
     if let Err(err) = tokio::fs::rename(&tmp_path, path).await {
-        let _ = tokio::fs::remove_file(&tmp_path).await;
         return Err((HttpError::Io(err), None));
     }
+    cleanup.disarm();
 
     Ok(())
 }

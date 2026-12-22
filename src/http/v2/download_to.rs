@@ -9,6 +9,25 @@ use super::client::client;
 
 static TMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
+pub(crate) struct TempFileGuard(Option<PathBuf>);
+
+impl TempFileGuard {
+    pub(crate) fn new(path: PathBuf) -> Self {
+        Self(Some(path))
+    }
+    pub(crate) fn disarm(&mut self) {
+        self.0 = None;
+    }
+}
+
+impl Drop for TempFileGuard {
+    fn drop(&mut self) {
+        if let Some(path) = self.0.take() {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
 pub(crate) fn temp_path_for(path: &Path) -> Result<PathBuf, HttpError> {
     let file_name = path.file_name().ok_or_else(|| {
         HttpError::Io(std::io::Error::new(
@@ -48,6 +67,7 @@ pub async fn download_to(url: impl Into<String>, path: impl AsRef<Path>) -> Resu
     }
 
     let tmp_path = temp_path_for(path)?;
+    let mut cleanup = TempFileGuard::new(tmp_path.clone());
     let mut file = tokio::fs::File::create_new(&tmp_path).await?;
     let write_res = async {
         while let Some(chunk) = response.chunk().await? {
@@ -60,14 +80,13 @@ pub async fn download_to(url: impl Into<String>, path: impl AsRef<Path>) -> Resu
     drop(file);
 
     if let Err(err) = write_res {
-        let _ = tokio::fs::remove_file(&tmp_path).await;
         return Err(err);
     }
 
     if let Err(err) = tokio::fs::rename(&tmp_path, path).await {
-        let _ = tokio::fs::remove_file(&tmp_path).await;
         return Err(HttpError::Io(err));
     }
+    cleanup.disarm();
 
     Ok(())
 }

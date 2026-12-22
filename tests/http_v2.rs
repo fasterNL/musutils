@@ -372,6 +372,61 @@ async fn async_downloader_join_with_progress_empty_never_called() {
 }
 
 #[tokio::test]
+async fn async_downloader_cancel_marks_pending_work_and_returns_cancelled() {
+    let dir = TempDir::new("httpv2_ad_cancel");
+    let mut dl = AsyncDownloader::new(1, HashAlgo::None).with_retries(0);
+    dl.cancel();
+    dl.push(
+        "http://127.0.0.1:1".to_string(),
+        dir.join("never.bin"),
+        None,
+        None,
+        None,
+    );
+    let errors = dl.join().await.unwrap_err();
+    assert!(matches!(errors.as_slice(), [HttpError::Cancelled]));
+    assert!(!dir.join("never.bin").exists());
+}
+
+#[tokio::test]
+async fn async_downloader_can_cancel_an_active_transfer_and_cleans_partial_file() {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::time::Duration;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = [0; 2048];
+        let _ = stream.read(&mut request);
+        stream
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 100000\r\nConnection: close\r\n\r\nx")
+            .unwrap();
+        let mut closed = [0; 1];
+        let _ = stream.read(&mut closed);
+    });
+
+    let dir = TempDir::new("httpv2_ad_cancel_active");
+    let path = dir.join("partial.bin");
+    let mut dl = AsyncDownloader::new(1, HashAlgo::None).with_retries(0);
+    dl.push(format!("http://{address}"), path.clone(), None, None, None);
+    let cancellation = dl.cancellation_handle();
+    let join = tokio::spawn(async move { dl.join().await });
+    tokio::time::sleep(Duration::from_millis(50)).await;
+    cancellation.cancel();
+    let errors = tokio::time::timeout(Duration::from_secs(2), join)
+        .await
+        .expect("cancelled downloader did not finish")
+        .unwrap()
+        .unwrap_err();
+    assert!(matches!(errors.as_slice(), [HttpError::Cancelled]));
+    assert!(!path.exists());
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    server.join().unwrap();
+}
+
+#[tokio::test]
 async fn sha2_downloads() {
     let dir = TempDir::new("sha2");
     let file = dir.join("data");
