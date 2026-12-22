@@ -27,10 +27,10 @@ jobs:
       - name: Check formatting
         run: make fmt-check
 
-      - name: Clippy (v1 + v2, -D warnings)
+      - name: Clippy (all modules, -D warnings)
         run: make clippy
 
-      - name: Tests (v1 + v2)
+      - name: Tests (all modules)
         run: make test
 
   docs:

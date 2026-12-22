@@ -1,9 +1,7 @@
-#[cfg(feature = "color-v1")]
-pub mod v1;
-#[cfg(feature = "color-v2")]
-pub mod v2;
+mod color_str;
+mod colors;
+mod support;
 
-#[cfg(feature = "color-v1")]
-pub use self::v1::*;
-#[cfg(all(feature = "color-v2", not(feature = "color-v1")))]
-pub use self::v2::*;
+pub use color_str::{color_str, color_str_auto};
+pub use colors::Colors;
+pub use support::{color_supported, color_supported_stderr};

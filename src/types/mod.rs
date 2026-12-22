@@ -1,9 +1,8 @@
-#[cfg(feature = "types-v1")]
-pub mod v1;
-#[cfg(feature = "types-v2")]
-pub mod v2;
+mod deoption;
+pub mod line;
+mod status;
 
-#[cfg(feature = "types-v1")]
-pub use self::v1::*;
-#[cfg(all(feature = "types-v2", not(feature = "types-v1")))]
-pub use self::v2::*;
+#[allow(deprecated)]
+pub use deoption::deoption;
+pub use line::{draw, draw_auto_colored, draw_colored};
+pub use status::Status;
